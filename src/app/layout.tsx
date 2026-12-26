@@ -4,6 +4,7 @@ import { applyStoredPreferences } from "@/lib/stored-preferences";
 import { DARK_SCHEME_QUERY, THEME_COLORS } from "@/lib/theme";
 import type { Metadata, Viewport } from "next";
 import { Inconsolata, Inter, Lora } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 const inter = Inter({
@@ -11,6 +12,14 @@ const inter = Inter({
   subsets: ["latin"],
   style: ["normal", "italic"],
   display: "swap",
+});
+
+const interPhonetic = localFont({
+  src: "../assets/fonts/inter-phonetic.woff2",
+  variable: "--font-inter-phonetic",
+  weight: "400",
+  display: "swap",
+  adjustFontFallback: "Arial",
 });
 
 const lora = Lora({
@@ -79,7 +88,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${lora.variable} ${inconsolata.variable} antialiased`}
+      className={`${inter.variable} ${interPhonetic.variable} ${lora.variable} ${inconsolata.variable} antialiased`}
     >
       <body className="relative flex min-h-dvh flex-col">
         <script dangerouslySetInnerHTML={{ __html: applyStoredPreferences }} />
