@@ -9,6 +9,7 @@ installPopover();
 beforeEach(() => {
   installMatchMedia();
   localStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 afterEach(() => {
