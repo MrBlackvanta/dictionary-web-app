@@ -15,6 +15,7 @@ export type ApiEntry = {
   phonetic?: string;
   phonetics: ApiPhonetic[];
   meanings: ApiMeaning[];
+  sourceUrls: string[];
 };
 
 export type Recording = {
@@ -42,6 +43,7 @@ export type Pronunciation = {
 export type Entry = {
   word: string;
   pronunciations: Pronunciation[];
+  sourceUrls: string[];
 };
 
 export type LookupResult =
@@ -98,7 +100,7 @@ function partsOfSpeechIn(meanings: ApiMeaning[], word: string): PartOfSpeech[] {
 
 export function toEntry(apiEntries: ApiEntry[]): Entry {
   const { word } = apiEntries[0];
-  const groups: Omit<ApiEntry, "word">[] = [];
+  const groups: Omit<ApiEntry, "word" | "sourceUrls">[] = [];
 
   for (const apiEntry of apiEntries) {
     const phonetic = phoneticOf(apiEntry);
@@ -122,14 +124,17 @@ export function toEntry(apiEntries: ApiEntry[]): Entry {
     }
   }
 
-  return {
-    word,
-    pronunciations: groups.map(({ phonetic, phonetics, meanings }) => ({
-      phonetic,
-      recording: recordingOf(phonetic, phonetics),
-      partsOfSpeech: partsOfSpeechIn(meanings, word),
-    })),
-  };
+  const pronunciations = groups.map(({ phonetic, phonetics, meanings }) => ({
+    phonetic,
+    recording: recordingOf(phonetic, phonetics),
+    partsOfSpeech: partsOfSpeechIn(meanings, word),
+  }));
+  const sourceUrls = new Set([
+    ...apiEntries.flatMap((apiEntry) => apiEntry.sourceUrls),
+    ...pronunciations.flatMap(({ recording }) => recording?.pageUrl ?? []),
+  ]);
+
+  return { word, pronunciations, sourceUrls: [...sourceUrls] };
 }
 
 export async function lookUp(

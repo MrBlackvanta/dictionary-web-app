@@ -2,6 +2,7 @@ import type { Entry } from "@/lib/dictionary";
 import type { Ref } from "react";
 import Headword from "./headword";
 import PartOfSpeech from "./part-of-speech";
+import SourceList from "./source-list";
 
 type WordEntryProps = {
   entry: Entry;
@@ -19,13 +20,16 @@ export default function WordEntry({
   return (
     <article
       aria-busy={isStale}
-      className="mt-6 space-y-12 wrap-anywhere duration-0 in-data-opening:invisible aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-200 sm:mt-11.25 sm:space-y-16"
+      className="mt-6 wrap-anywhere duration-0 in-data-opening:invisible aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-200 sm:mt-11.25"
     >
       {entry.pronunciations.map((pronunciation, index) => {
         const isFirst = index === 0;
 
         return (
-          <section key={pronunciation.phonetic ?? entry.word}>
+          <section
+            key={pronunciation.phonetic ?? entry.word}
+            className="not-first:mt-12 sm:not-first:mt-16"
+          >
             <Headword
               ref={isFirst ? headingRef : undefined}
               as={isFirst ? "h1" : "h2"}
@@ -45,6 +49,7 @@ export default function WordEntry({
           </section>
         );
       })}
+      <SourceList urls={entry.sourceUrls} />
     </article>
   );
 }

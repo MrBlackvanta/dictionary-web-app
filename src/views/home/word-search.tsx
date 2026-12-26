@@ -5,7 +5,7 @@ import { searchFor, useSearchedWord } from "@/hooks/use-searched-word";
 import type { Entry } from "@/lib/dictionary";
 import { revealEntry } from "@/lib/opening-word";
 import { readSearchedWord } from "@/lib/searched-word";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import SearchForm from "./search-form";
 import WordEntry from "./word-entry";
 
@@ -19,7 +19,7 @@ export default function WordSearch({ firstEntry }: WordSearchProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const followsSynonym = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (answeredWord !== readSearchedWord(window.location.search)) return;
 
     revealEntry();

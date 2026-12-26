@@ -155,6 +155,34 @@ describe("WordSearch", () => {
     ]);
   });
 
+  it("credits every page the entry came from, each in a new window", async () => {
+    stubApi({
+      café: json([
+        apiEntry({
+          word: "café",
+          phonetics: [{ audio: "cafe.mp3", sourceUrl: commonsPage(7) }],
+          sourceUrls: ["https://en.wiktionary.org/wiki/caf%C3%A9"],
+        }),
+      ]),
+    });
+    renderPage("/?word=café");
+    await headword("café");
+
+    const sources = within(
+      screen.getByRole("list", { name: "Source" }),
+    ).getAllByRole("link");
+
+    expect(sources.map((link) => link.getAttribute("href"))).toEqual([
+      "https://en.wiktionary.org/wiki/caf%C3%A9",
+      commonsPage(7),
+    ]);
+    expect(sources[0]).toHaveAccessibleName(
+      /^https:\/\/en\.wiktionary\.org\/wiki\/café.*opens in a new window/,
+    );
+    for (const link of sources)
+      expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("opens a synonym in place and moves focus to its heading", async () => {
     renderPage("/?word=lead");
     await headword("lead");

@@ -12,7 +12,13 @@ export function audioFile(pageId: string | number) {
 }
 
 export function apiEntry(overrides: Partial<ApiEntry> = {}): ApiEntry {
-  return { word: "lead", phonetics: [], meanings: [], ...overrides };
+  return {
+    word: "lead",
+    phonetics: [],
+    meanings: [],
+    sourceUrls: ["https://en.wiktionary.org/wiki/lead"],
+    ...overrides,
+  };
 }
 
 export function apiMeaning(

@@ -52,6 +52,11 @@ describe("toEntry", () => {
           ],
         },
       ],
+      sourceUrls: [
+        "https://en.wiktionary.org/wiki/lead",
+        commonsPage(876671),
+        commonsPage(876670),
+      ],
     });
   });
 

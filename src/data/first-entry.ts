@@ -1,13 +1,16 @@
 import type { Entry } from "@/lib/dictionary";
 import { FIRST_WORD } from "@/lib/searched-word";
 
+const RECORDING_PAGE =
+  "https://commons.wikimedia.org/w/index.php?curid=1755168";
+
 export const firstEntry: Entry = {
   word: FIRST_WORD,
   pronunciations: [
     {
       phonetic: "/ˈkiːbɔːd/",
       recording: {
-        pageUrl: "https://commons.wikimedia.org/w/index.php?curid=1755168",
+        pageUrl: RECORDING_PAGE,
         audioUrl:
           "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/En-us-keyboard.ogg/En-us-keyboard.ogg.mp3",
       },
@@ -40,4 +43,5 @@ export const firstEntry: Entry = {
       ],
     },
   ],
+  sourceUrls: ["https://en.wiktionary.org/wiki/keyboard", RECORDING_PAGE],
 };
