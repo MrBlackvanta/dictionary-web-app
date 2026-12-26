@@ -1,14 +1,16 @@
 import type { Pronunciation } from "@/lib/dictionary";
-import { useId } from "react";
+import { useId, type Ref } from "react";
 import PlayButton from "./play-button";
 
 type HeadwordProps = {
+  ref?: Ref<HTMLHeadingElement>;
   as: "h1" | "h2";
   word: string;
   pronunciation: Pronunciation;
 };
 
 export default function Headword({
+  ref,
   as: Heading,
   word,
   pronunciation: { phonetic, recording },
@@ -18,7 +20,11 @@ export default function Headword({
   return (
     <header className="flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <Heading className="text-headword-sm wrap-anywhere sm:text-headword">
+        <Heading
+          ref={ref}
+          tabIndex={-1}
+          className="scroll-mt-64 text-headword-sm sm:text-headword"
+        >
           {word}
         </Heading>
         {phonetic && (

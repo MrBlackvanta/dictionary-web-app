@@ -1,12 +1,17 @@
 import { lookUp, type Entry, type LookupResult } from "@/lib/dictionary";
 import { useEffect, useState } from "react";
 
-type Answer = { word: string; result: LookupResult };
+type Answer = {
+  word: string;
+  result: LookupResult;
+  isOpening?: boolean;
+};
 
 export function useLookup(word: string, firstEntry: Entry) {
   const [answer, setAnswer] = useState<Answer>({
     word: firstEntry.word,
     result: { status: "found", entry: firstEntry },
+    isOpening: true,
   });
 
   useEffect(() => {

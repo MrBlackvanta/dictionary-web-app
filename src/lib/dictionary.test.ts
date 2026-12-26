@@ -1,4 +1,11 @@
-import { apiEntry, commonsPage, json, leadEntries, stubApi } from "@/test/api";
+import {
+  apiEntry,
+  apiMeaning,
+  commonsPage,
+  json,
+  leadEntries,
+  stubApi,
+} from "@/test/api";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { lookUp, toEntry } from "./dictionary";
 
@@ -17,8 +24,33 @@ describe("toEntry", () => {
     expect(toEntry(leadEntries)).toEqual({
       word: "lead",
       pronunciations: [
-        { phonetic: "/lɛd/", recording: { pageUrl: commonsPage(876671) } },
-        { phonetic: "/liːd/", recording: { pageUrl: commonsPage(876670) } },
+        {
+          phonetic: "/lɛd/",
+          recording: { pageUrl: commonsPage(876671) },
+          partsOfSpeech: [
+            {
+              name: "noun",
+              definitions: [{ text: "A heavy, pliable metal." }],
+              synonyms: [],
+            },
+          ],
+        },
+        {
+          phonetic: "/liːd/",
+          recording: { pageUrl: commonsPage(876670) },
+          partsOfSpeech: [
+            {
+              name: "verb",
+              definitions: [
+                {
+                  text: "To guide or conduct.",
+                  example: "A father leads his child.",
+                },
+              ],
+              synonyms: ["guide", "show the way"],
+            },
+          ],
+        },
       ],
     });
   });
@@ -52,6 +84,44 @@ describe("toEntry", () => {
 
   it("keeps a stress that moves, since that is a different word", () => {
     expect(phoneticsOf("/ˈɪmpɔːt/", "/ɪmˈpɔːt/")).toHaveLength(2);
+  });
+
+  it("gathers a part of speech that comes back in several pieces", () => {
+    const entry = toEntry([
+      apiEntry({
+        meanings: [
+          apiMeaning("noun", "First.", { synonyms: ["guide", "clue"] }),
+          apiMeaning("verb", "Second."),
+        ],
+      }),
+      apiEntry({
+        meanings: [apiMeaning("noun", "Third.", { synonyms: ["clue", "tip"] })],
+      }),
+    ]);
+
+    expect(entry.pronunciations[0].partsOfSpeech).toEqual([
+      {
+        name: "noun",
+        definitions: [{ text: "First." }, { text: "Third." }],
+        synonyms: ["guide", "clue", "tip"],
+      },
+      { name: "verb", definitions: [{ text: "Second." }], synonyms: [] },
+    ]);
+  });
+
+  it("never offers a word as a synonym of itself", () => {
+    const entry = toEntry([
+      apiEntry({
+        word: "dog",
+        meanings: [
+          apiMeaning("noun", "A mammal.", { synonyms: ["dog", "hound"] }),
+        ],
+      }),
+    ]);
+
+    expect(entry.pronunciations[0].partsOfSpeech[0].synonyms).toEqual([
+      "hound",
+    ]);
   });
 
   it("falls back to the first phonetic with text", () => {

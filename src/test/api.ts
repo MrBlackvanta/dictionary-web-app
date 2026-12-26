@@ -12,7 +12,20 @@ export function audioFile(pageId: string | number) {
 }
 
 export function apiEntry(overrides: Partial<ApiEntry> = {}): ApiEntry {
-  return { word: "lead", phonetics: [], ...overrides };
+  return { word: "lead", phonetics: [], meanings: [], ...overrides };
+}
+
+export function apiMeaning(
+  partOfSpeech: string,
+  definition: string,
+  overrides: Partial<ApiEntry["meanings"][number]> = {},
+) {
+  return {
+    partOfSpeech,
+    definitions: [{ definition }],
+    synonyms: [],
+    ...overrides,
+  };
 }
 
 export const leadEntries: ApiEntry[] = [
@@ -21,12 +34,24 @@ export const leadEntries: ApiEntry[] = [
     phonetics: [
       { text: "/lɛd/", audio: "lead-1-us.mp3", sourceUrl: commonsPage(876671) },
     ],
+    meanings: [apiMeaning("noun", "A heavy, pliable metal.")],
   }),
   apiEntry({
     phonetic: "/liːd/",
     phonetics: [
       { text: "/liːd/", audio: "" },
       { text: "/lid/", audio: "lead-2-us.mp3", sourceUrl: commonsPage(876670) },
+    ],
+    meanings: [
+      apiMeaning("verb", "To guide or conduct.", {
+        definitions: [
+          {
+            definition: "To guide or conduct.",
+            example: "A father leads his child.",
+          },
+        ],
+        synonyms: ["guide", "show the way"],
+      }),
     ],
   }),
 ];

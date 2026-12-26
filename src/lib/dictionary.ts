@@ -4,10 +4,17 @@ type ApiPhonetic = {
   sourceUrl?: string;
 };
 
+type ApiMeaning = {
+  partOfSpeech: string;
+  definitions: { definition: string; example?: string }[];
+  synonyms: string[];
+};
+
 export type ApiEntry = {
   word: string;
   phonetic?: string;
   phonetics: ApiPhonetic[];
+  meanings: ApiMeaning[];
 };
 
 export type Recording = {
@@ -15,9 +22,21 @@ export type Recording = {
   audioUrl?: string;
 };
 
+export type Definition = {
+  text: string;
+  example?: string;
+};
+
+export type PartOfSpeech = {
+  name: string;
+  definitions: Definition[];
+  synonyms: string[];
+};
+
 export type Pronunciation = {
   phonetic?: string;
   recording?: Recording;
+  partsOfSpeech: PartOfSpeech[];
 };
 
 export type Entry = {
@@ -54,8 +73,32 @@ function recordingOf(
   return pageUrl ? { pageUrl } : undefined;
 }
 
+function partsOfSpeechIn(meanings: ApiMeaning[], word: string): PartOfSpeech[] {
+  const meaningsByName = Map.groupBy(
+    meanings,
+    ({ partOfSpeech }) => partOfSpeech,
+  );
+
+  return [...meaningsByName].map(([name, sameName]) => {
+    const synonyms = new Set(sameName.flatMap((meaning) => meaning.synonyms));
+    synonyms.delete(word);
+
+    return {
+      name,
+      definitions: sameName.flatMap(({ definitions }) =>
+        definitions.map(({ definition, example }) => ({
+          text: definition,
+          example,
+        })),
+      ),
+      synonyms: [...synonyms],
+    };
+  });
+}
+
 export function toEntry(apiEntries: ApiEntry[]): Entry {
-  const groups: { phonetic?: string; phonetics: ApiPhonetic[] }[] = [];
+  const { word } = apiEntries[0];
+  const groups: Omit<ApiEntry, "word">[] = [];
 
   for (const apiEntry of apiEntries) {
     const phonetic = phoneticOf(apiEntry);
@@ -69,16 +112,22 @@ export function toEntry(apiEntries: ApiEntry[]): Entry {
     if (group) {
       group.phonetic ??= phonetic;
       group.phonetics.push(...apiEntry.phonetics);
+      group.meanings.push(...apiEntry.meanings);
     } else {
-      groups.push({ phonetic, phonetics: [...apiEntry.phonetics] });
+      groups.push({
+        phonetic,
+        phonetics: [...apiEntry.phonetics],
+        meanings: [...apiEntry.meanings],
+      });
     }
   }
 
   return {
-    word: apiEntries[0].word,
-    pronunciations: groups.map(({ phonetic, phonetics }) => ({
+    word,
+    pronunciations: groups.map(({ phonetic, phonetics, meanings }) => ({
       phonetic,
       recording: recordingOf(phonetic, phonetics),
+      partsOfSpeech: partsOfSpeechIn(meanings, word),
     })),
   };
 }

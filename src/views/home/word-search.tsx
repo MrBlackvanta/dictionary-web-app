@@ -5,7 +5,7 @@ import { searchFor, useSearchedWord } from "@/hooks/use-searched-word";
 import type { Entry } from "@/lib/dictionary";
 import { revealEntry } from "@/lib/opening-word";
 import { readSearchedWord } from "@/lib/searched-word";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import SearchForm from "./search-form";
 import WordEntry from "./word-entry";
 
@@ -15,18 +15,43 @@ type WordSearchProps = {
 
 export default function WordSearch({ firstEntry }: WordSearchProps) {
   const word = useSearchedWord();
-  const { word: answeredWord, result } = useLookup(word, firstEntry);
+  const { word: answeredWord, result, isOpening } = useLookup(word, firstEntry);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const followsSynonym = useRef(false);
 
   useEffect(() => {
-    if (answeredWord === readSearchedWord(window.location.search))
-      revealEntry();
+    if (answeredWord !== readSearchedWord(window.location.search)) return;
+
+    revealEntry();
+    if (followsSynonym.current) heading.current?.focus();
+    followsSynonym.current = false;
   }, [answeredWord]);
+
+  function search(typed: string) {
+    followsSynonym.current = false;
+    searchFor(typed);
+  }
+
+  function openSynonym(synonym: string) {
+    followsSynonym.current = true;
+    searchFor(synonym);
+  }
 
   return (
     <>
-      <SearchForm word={word} onSearch={searchFor} />
+      <SearchForm word={word} onSearch={search} />
+      <output className="sr-only">
+        {!isOpening &&
+          result.status === "found" &&
+          `Showing ${result.entry.word}`}
+      </output>
       {result.status === "found" && (
-        <WordEntry entry={result.entry} isStale={answeredWord !== word} />
+        <WordEntry
+          entry={result.entry}
+          isStale={answeredWord !== word}
+          headingRef={heading}
+          onOpenWord={openSynonym}
+        />
       )}
     </>
   );

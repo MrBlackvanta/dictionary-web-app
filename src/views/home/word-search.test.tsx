@@ -25,6 +25,23 @@ function headword(name: string) {
   return screen.findByRole("heading", { level: 1, name });
 }
 
+function article() {
+  return screen.getByRole("article");
+}
+
+function watchClick() {
+  const click = { isLeftToBrowser: false };
+  window.addEventListener(
+    "click",
+    (event) => {
+      click.isLeftToBrowser = !event.defaultPrevented;
+      event.preventDefault();
+    },
+    { once: true },
+  );
+  return click;
+}
+
 async function search(word: string) {
   await userEvent.clear(field());
   await userEvent.type(field(), `${word}{Enter}`);
@@ -43,6 +60,10 @@ beforeEach(() => {
       }),
     ]),
     hello: json([apiEntry({ word: "hello" })]),
+    guide: json([
+      apiEntry({ word: "guide", phonetic: "/ɡaɪd/" }),
+      apiEntry({ word: "guide", phonetic: "/ɡiːd/" }),
+    ]),
   });
 });
 
@@ -84,6 +105,128 @@ describe("WordSearch", () => {
     expect(
       within(second.closest("header")!).getByRole("button"),
     ).toHaveAccessibleDescription("/liːd/");
+  });
+
+  it("lists each part of speech with its meanings, examples and synonyms", async () => {
+    renderPage();
+
+    const noun = screen
+      .getByRole("heading", { level: 2, name: "noun" })
+      .closest("section")!;
+    const verb = screen
+      .getByRole("heading", { level: 2, name: "verb" })
+      .closest("section")!;
+
+    expect(
+      within(noun).getByRole("heading", { level: 3, name: "Meaning" }),
+    ).toBeVisible();
+    expect(within(noun).getByText(/^\(etc\.\) A set of keys/)).toBeVisible();
+    expect(
+      within(noun).getByRole("link", { name: "electronic keyboard" }),
+    ).toHaveAttribute("href", "/?word=electronic+keyboard");
+    expect(within(noun).queryByText(/“/)).not.toBeInTheDocument();
+
+    expect(
+      within(verb).getByText(
+        "“Keyboarding is the part of this job I hate the most.”",
+      ),
+    ).toBeVisible();
+    expect(
+      within(verb).queryByRole("heading", { name: "Synonyms" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("nests the meanings of a second sound under that sound", async () => {
+    renderPage("/?word=lead");
+    await headword("lead");
+
+    const headings = within(article())
+      .getAllByRole("heading")
+      .map(({ tagName, textContent }) => `${tagName} ${textContent}`);
+
+    expect(headings).toEqual([
+      "H1 lead",
+      "H2 noun",
+      "H3 Meaning",
+      "H2 lead",
+      "H3 verb",
+      "H4 Meaning",
+      "H4 Synonyms",
+    ]);
+  });
+
+  it("opens a synonym in place and moves focus to its heading", async () => {
+    renderPage("/?word=lead");
+    await headword("lead");
+    const click = watchClick();
+
+    await userEvent.click(screen.getByRole("link", { name: "guide" }));
+
+    expect(click.isLeftToBrowser).toBe(false);
+    expect(await headword("guide")).toHaveFocus();
+    expect(window.location.search).toBe("?word=guide");
+    expect(field()).toHaveValue("guide");
+  });
+
+  it.each(["Control", "Meta", "Shift", "Alt"])(
+    "leaves a synonym clicked with %s to the browser",
+    async (modifier) => {
+      renderPage("/?word=lead");
+      await headword("lead");
+      const user = userEvent.setup();
+      const link = screen.getByRole("link", { name: "guide" });
+      const click = watchClick();
+
+      await user.keyboard(`{${modifier}>}`);
+      await user.click(link);
+
+      expect(click.isLeftToBrowser).toBe(true);
+      expect(window.location.search).toBe("?word=lead");
+    },
+  );
+
+  it("leaves focus alone when Back undoes a synonym", async () => {
+    renderPage("/?word=lead");
+    await headword("lead");
+    await userEvent.click(screen.getByRole("link", { name: "guide" }));
+    await headword("guide");
+
+    await userEvent.click(field());
+    window.history.back();
+
+    await headword("lead");
+    expect(field()).toHaveFocus();
+  });
+
+  it("leaves focus in the field for a typed search, even after a synonym", async () => {
+    let answerGuide: () => void = () => undefined;
+    stubApi({
+      lead: json(leadEntries),
+      guide: () =>
+        new Promise((resolve) => {
+          answerGuide = () => resolve(json([apiEntry({ word: "guide" })]));
+        }),
+      bank: json([apiEntry({ word: "bank" })]),
+    });
+    renderPage("/?word=lead");
+    await headword("lead");
+
+    await userEvent.click(screen.getByRole("link", { name: "guide" }));
+    await search("bank");
+    answerGuide();
+
+    await headword("bank");
+    expect(field()).toHaveFocus();
+  });
+
+  it("announces each new word, but not the one the page opens on", async () => {
+    renderPage();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+    await search("lead");
+    await headword("lead");
+
+    expect(screen.getByRole("status")).toHaveTextContent("Showing lead");
   });
 
   it("shows neither a phonetic nor a play button it does not have", async () => {

@@ -10,8 +10,16 @@ import "./globals.css";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  style: ["normal", "italic"],
   display: "swap",
+});
+
+const interBoldItalic = localFont({
+  src: "../assets/fonts/inter-bold-italic.woff2",
+  variable: "--font-inter-bold-italic",
+  weight: "700",
+  style: "italic",
+  display: "swap",
+  adjustFontFallback: "Arial",
 });
 
 const interPhonetic = localFont({
@@ -88,7 +96,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${interPhonetic.variable} ${lora.variable} ${inconsolata.variable} antialiased`}
+      className={`${inter.variable} ${interBoldItalic.variable} ${interPhonetic.variable} ${lora.variable} ${inconsolata.variable} antialiased`}
     >
       <body className="relative flex min-h-dvh flex-col">
         <script dangerouslySetInnerHTML={{ __html: applyStoredPreferences }} />
