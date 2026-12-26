@@ -4,6 +4,61 @@
 @source not "../**/*.test.ts";
 @source not "../**/*.test.tsx";
 
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-page: light-dark(#ffffff, #050505);
+  --color-field: light-dark(#f4f4f4, #1f1f1f);
+  --color-menu: light-dark(#ffffff, #1f1f1f);
+  --color-ink: light-dark(#2d2d2d, #ffffff);
+  --color-muted: light-dark(#757575, #777777);
+  --color-placeholder: light-dark(#6f6f6f, #888888);
+  --color-rule: light-dark(#e9e9e9, #3a3a3a);
+  --color-divider: #e9e9e9;
+  --color-toggle: light-dark(#757575, #a445ed);
+  --color-accent: #a445ed;
+  --color-bullet: #8f19e8;
+  --color-danger: light-dark(#e03138, #ff5252);
+
+  --text-*: initial;
+  --text-headword: 4rem;
+  --text-headword--line-height: 4.8125rem;
+  --text-headword--font-weight: 700;
+
+  --text-headword-sm: 2rem;
+  --text-headword-sm--line-height: 2.4375rem;
+  --text-headword-sm--font-weight: 700;
+
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.8125rem;
+
+  --text-title-sm: 1.125rem;
+  --text-title-sm--line-height: 1.375rem;
+
+  --text-label: 1.25rem;
+  --text-label--line-height: 1.5rem;
+
+  --text-label-sm: 1rem;
+  --text-label-sm--line-height: 1.1875rem;
+
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.5rem;
+
+  --text-body-sm: 0.9375rem;
+  --text-body-sm--line-height: 1.5rem;
+
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.0625rem;
+
+  --tracking-*: initial;
+
+  --radius-*: initial;
+  --radius-control: 1rem;
+
+  --shadow-*: initial;
+  --shadow-menu: 0 0.3125rem 1.875rem light-dark(rgb(0 0 0 / 0.1), #a445ed);
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;
@@ -13,9 +68,35 @@
 @layer base {
   html {
     @apply overflow-y-scroll;
+    color-scheme: light dark;
+    font-synthesis: none;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  html[data-font="serif"] {
+    @apply font-serif;
+  }
+
+  html[data-font="mono"] {
+    @apply font-mono;
+  }
+
+  body {
+    @apply bg-page text-body-sm text-ink sm:text-body;
   }
 
   button:not(:disabled) {
     @apply cursor-pointer;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
   }
 }

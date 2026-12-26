@@ -1,6 +1,6 @@
 export default function Signature() {
   return (
-    <footer className="absolute inset-x-0 bottom-0.5 text-center text-xs/3.5">
+    <footer className="absolute inset-x-0 bottom-0.5 text-center text-caption text-muted">
       Coded by{" "}
       <a
         href="https://www.linkedin.com/in/abdelrhman-vanta/"
