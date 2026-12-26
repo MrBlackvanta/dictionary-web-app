@@ -138,6 +138,41 @@ describe("PlayButton", () => {
     expect(fill()).not.toBe(firstFill);
   });
 
+  it("shows it is waiting until the latest click has sound", async () => {
+    render(
+      <PlayButton
+        recording={{ pageUrl: commonsPage(30), audioUrl: audioFile(30) }}
+      />,
+    );
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    play.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+    await userEvent.click(button());
+    expect(button()).toHaveAttribute("data-waiting");
+
+    await userEvent.click(button());
+    await act(async () => first.reject(new DOMException("", "AbortError")));
+    expect(button()).toHaveAttribute("data-waiting");
+
+    await act(async () => second.resolve());
+    expect(button()).not.toHaveAttribute("data-waiting");
+  });
+
+  it("stops waiting when the recording cannot play", async () => {
+    render(
+      <PlayButton
+        recording={{ pageUrl: commonsPage(31), audioUrl: audioFile(31) }}
+      />,
+    );
+    play.mockRejectedValueOnce(new DOMException("", "NotSupportedError"));
+
+    await userEvent.click(button());
+
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(button()).not.toHaveAttribute("data-waiting");
+  });
+
   it("says so when Commons has no file, but only once it is asked for", async () => {
     stubApi({}, () => json({ query: { pages: [{}] } }));
     render(<PlayButton recording={{ pageUrl: commonsPage(25) }} />);

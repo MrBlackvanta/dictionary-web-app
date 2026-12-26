@@ -338,6 +338,34 @@ describe("WordSearch", () => {
     expect(field()).toHaveValue("keyboard");
   });
 
+  it("names the page after the word on show", async () => {
+    renderPage();
+    const opening = "Lexmere | Look up any English word";
+    expect(document.title).toBe(opening);
+
+    await search("lead");
+    await headword("lead");
+    expect(document.title).toBe("Lexmere | lead");
+
+    window.history.back();
+    await headword("keyboard");
+    expect(document.title).toBe(opening);
+  });
+
+  it("returns to a word it already looked up without asking again", async () => {
+    renderPage();
+    await search("lead");
+    await headword("lead");
+    await search("bank");
+    await headword("bank");
+    const requests = fetchStub.mock.calls.length;
+
+    window.history.back();
+
+    await headword("lead");
+    expect(fetchStub).toHaveBeenCalledTimes(requests);
+  });
+
   it("adds no history entry for the word already shown", async () => {
     renderPage();
     await search("lead");

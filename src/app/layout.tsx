@@ -1,5 +1,5 @@
 import { Signature, SiteHeader } from "@/components/layout";
-import { SITE_NAME, SITE_URL } from "@/data";
+import { SITE_NAME, SITE_TITLE, SITE_URL } from "@/data";
 import { applyStoredPreferences } from "@/lib/stored-preferences";
 import { DARK_SCHEME_QUERY, THEME_COLORS } from "@/lib/theme";
 import type { Metadata, Viewport } from "next";
@@ -45,7 +45,6 @@ const inconsolata = Inconsolata({
   preload: false,
 });
 
-const title = `${SITE_NAME} | Look up any English word`;
 const description =
   "Search any English word for its meanings, pronunciation, synonyms and examples, and read them in serif, sans serif or mono, in light or dark.";
 
@@ -58,11 +57,11 @@ const shareImage = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title,
+  title: SITE_TITLE,
   description,
   alternates: { canonical: "/" },
   openGraph: {
-    title,
+    title: SITE_TITLE,
     description,
     url: "/",
     siteName: SITE_NAME,
@@ -72,7 +71,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title,
+    title: SITE_TITLE,
     description,
     images: [shareImage],
   },

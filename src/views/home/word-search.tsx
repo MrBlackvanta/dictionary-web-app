@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_NAME, SITE_TITLE } from "@/data";
 import { useLookup } from "@/hooks/use-lookup";
 import { searchFor, useSearchedWord } from "@/hooks/use-searched-word";
 import { useShownAnswer } from "@/hooks/use-shown-answer";
@@ -7,7 +8,7 @@ import type { Entry, LookupResult } from "@/lib/dictionary";
 import { revealEntry } from "@/lib/opening-word";
 import { readSearchedWord } from "@/lib/searched-word";
 import { headFor } from "@/lib/view-transition";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import EntrySkeleton from "./entry-skeleton";
 import LookupMessage from "./lookup-message";
 import SearchForm from "./search-form";
@@ -40,6 +41,13 @@ export default function WordSearch({ firstEntry }: WordSearchProps) {
       heading.current?.focus();
     movesFocus.current = false;
   }, [answeredWord, result]);
+
+  useEffect(() => {
+    document.title =
+      answeredWord === firstEntry.word
+        ? SITE_TITLE
+        : `${SITE_NAME} | ${answeredWord}`;
+  }, [answeredWord, firstEntry]);
 
   function askAgain() {
     headFor("forward");

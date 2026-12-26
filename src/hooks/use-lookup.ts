@@ -1,5 +1,5 @@
 import { lookUp, type Entry, type LookupResult } from "@/lib/dictionary";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type Answer = {
   word: string;
@@ -9,6 +9,7 @@ export type Answer = {
 };
 
 export function useLookup(word: string, firstEntry: Entry) {
+  const knownEntries = useRef(new Map([[firstEntry.word, firstEntry]]));
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<Answer>({
     word: firstEntry.word,
@@ -21,21 +22,24 @@ export function useLookup(word: string, firstEntry: Entry) {
     const controller = new AbortController();
 
     async function answerWord() {
-      const result: LookupResult =
-        word === firstEntry.word
-          ? { status: "found", entry: firstEntry }
-          : await lookUp(word, controller.signal);
-      if (!controller.signal.aborted)
-        setAnswer((last) =>
-          last.word === word && last.attempt === attempt
-            ? last
-            : { word, attempt, result },
-        );
+      const known = knownEntries.current.get(word);
+      const result: LookupResult = known
+        ? { status: "found", entry: known }
+        : await lookUp(word, controller.signal);
+      if (controller.signal.aborted) return;
+
+      if (result.status === "found")
+        knownEntries.current.set(word, result.entry);
+      setAnswer((last) =>
+        last.word === word && last.attempt === attempt
+          ? last
+          : { word, attempt, result },
+      );
     }
 
     void answerWord();
     return () => controller.abort();
-  }, [word, attempt, firstEntry]);
+  }, [word, attempt]);
 
   return { answer, attempt, retry: () => setAttempt((last) => last + 1) };
 }

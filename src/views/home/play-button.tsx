@@ -25,6 +25,7 @@ export default function PlayButton({
   const player = useRef<HTMLAudioElement>(null);
   const [soundLength, setSoundLength] = useState<number>();
   const isPlaying = soundLength !== undefined;
+  const [pendingPlay, setPendingPlay] = useState<symbol>();
   const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
@@ -51,6 +52,8 @@ export default function PlayButton({
     const audio = player.current;
     if (!audio) return;
 
+    const thisPlay = Symbol();
+    setPendingPlay(thisPlay);
     setHasFailed(false);
     try {
       audio.src ||= await audioUrlOf(recording);
@@ -61,6 +64,8 @@ export default function PlayButton({
       await audio.play();
     } catch (error) {
       setHasFailed(!isHarmless(error));
+    } finally {
+      setPendingPlay((last) => (last === thisPlay ? undefined : last));
     }
   }
 
@@ -71,14 +76,15 @@ export default function PlayButton({
         aria-label="Play recording"
         aria-describedby={describedBy}
         data-playing={isPlaying || undefined}
+        data-waiting={pendingPlay ? true : undefined}
         onClick={play}
-        className="relative flex size-12 items-center justify-center rounded-full bg-accent/25 text-accent not-data-playing:hover:bg-accent not-data-playing:hover:text-white sm:size-18.75 forced-colors:border"
+        className="relative flex size-12 items-center justify-center rounded-full bg-accent/25 text-accent duration-0 not-data-playing:hover:bg-accent not-data-playing:hover:text-white data-waiting:opacity-50 data-waiting:transition-opacity data-waiting:delay-200 sm:size-18.75 forced-colors:border"
       >
         <PlayIcon className={ICON_SIZE} />
         {isPlaying && (
           <span
             style={{ "--sound-length": `${soundLength}s` } as CSSProperties}
-            className="absolute inset-0 flex v-sound items-center justify-center rounded-full bg-accent text-white"
+            className="absolute inset-0 flex v-sound items-center justify-center rounded-full bg-accent text-white forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
           >
             <PlayIcon className={ICON_SIZE} />
           </span>
