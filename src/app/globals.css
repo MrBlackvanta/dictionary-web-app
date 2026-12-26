@@ -4,6 +4,18 @@
 @source not "../**/*.test.ts";
 @source not "../**/*.test.tsx";
 
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme="light"]), html:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
@@ -63,6 +75,33 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;
   --font-mono: var(--font-inconsolata), ui-monospace, monospace;
+}
+
+@utility v-column {
+  @apply mx-auto w-full max-w-204 px-6 sm:px-10;
+}
+
+@utility v-font-trigger {
+  anchor-name: --font-trigger;
+}
+
+@utility v-font-menu {
+  position: absolute;
+  inset: auto;
+  top: calc(anchor(bottom) + 1.0625rem);
+  right: anchor(right);
+  margin: 0;
+  position-anchor: --font-trigger;
+
+  @supports not (anchor-name: --font-trigger) {
+    top: 4.3125rem;
+    right: calc(max(1.5rem, 50% - 23rem) + 6.5625rem);
+
+    @variant sm {
+      top: 6.5625rem;
+      right: calc(max(2.5rem, 50% - 23rem) + 8.3125rem);
+    }
+  }
 }
 
 @layer base {

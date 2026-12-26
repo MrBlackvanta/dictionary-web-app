@@ -1,5 +1,7 @@
-import { Signature } from "@/components/layout";
+import { Signature, SiteHeader } from "@/components/layout";
 import { SITE_NAME, SITE_URL } from "@/data";
+import { applyStoredPreferences } from "@/lib/stored-preferences";
+import { DARK_SCHEME_QUERY, THEME_COLORS } from "@/lib/theme";
 import type { Metadata, Viewport } from "next";
 import { Inconsolata, Inter, Lora } from "next/font/google";
 import "./globals.css";
@@ -63,8 +65,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#050505" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: DARK_SCHEME_QUERY, color: THEME_COLORS.dark },
   ],
 };
 
@@ -76,9 +78,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${lora.variable} ${inconsolata.variable} antialiased`}
     >
       <body className="relative flex min-h-dvh flex-col">
+        <script dangerouslySetInnerHTML={{ __html: applyStoredPreferences }} />
+        <SiteHeader />
         {children}
         <Signature />
       </body>
