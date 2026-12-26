@@ -1,6 +1,6 @@
 import { firstEntry } from "@/data";
 import { apiEntry, commonsPage, json, leadEntries, stubApi } from "@/test/api";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -278,12 +278,12 @@ describe("WordSearch", () => {
     renderPage();
 
     await search("lead");
-    expect(screen.getByRole("article")).toHaveAttribute("aria-busy", "true");
+    expect(article().parentElement).toHaveAttribute("aria-busy", "true");
     expect(await headword("keyboard")).toBeVisible();
 
     answer();
     await headword("lead");
-    expect(screen.getByRole("article")).toHaveAttribute("aria-busy", "false");
+    expect(article().parentElement).toHaveAttribute("aria-busy", "false");
   });
 
   it("ignores an answer that arrives after a newer search", async () => {
@@ -334,5 +334,96 @@ describe("WordSearch", () => {
     await search("lead");
 
     await waitFor(() => expect(window.history.length).toBe(entries));
+  });
+
+  describe("without an answer", () => {
+    const notFound = "No Definitions Found";
+    const unreachable = "Couldn’t Reach the Dictionary";
+
+    function tryAgain() {
+      return screen.queryByRole("button", { name: "Try again" });
+    }
+
+    it("says so for a word the dictionary does not know", async () => {
+      document.documentElement.dataset.opening = "brnach";
+      renderPage("/?word=brnach");
+
+      expect(await headword(notFound)).toBeVisible();
+      expect(document.documentElement.dataset.opening).toBeUndefined();
+      expect(screen.queryByRole("article")).not.toBeInTheDocument();
+      expect(tryAgain()).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "No definitions found for brnach",
+      );
+    });
+
+    it("moves focus to the message when a synonym leads nowhere", async () => {
+      renderPage();
+
+      await userEvent.click(
+        screen.getByRole("link", { name: "electronic keyboard" }),
+      );
+
+      expect(await headword(notFound)).toHaveFocus();
+    });
+
+    it("recovers through Try again, and moves focus to the word", async () => {
+      stubApi({ lead: json({}, 500) });
+      renderPage("/?word=lead");
+      await headword(unreachable);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "The dictionary couldn’t be reached",
+      );
+
+      stubApi({ lead: json(leadEntries) });
+      await userEvent.click(tryAgain()!);
+
+      expect(await headword("lead")).toHaveFocus();
+      expect(tryAgain()).not.toBeInTheDocument();
+    });
+
+    it("keeps focus on Try again, and speaks up again, when it still fails", async () => {
+      let fail: () => void = () => undefined;
+      stubApi({
+        lead: () =>
+          new Promise((_, reject) => {
+            fail = () => reject(new TypeError("Failed to fetch"));
+          }),
+      });
+      renderPage("/?word=lead");
+      act(() => fail());
+      await headword(unreachable);
+
+      await userEvent.click(tryAgain()!);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+      act(() => fail());
+      await waitFor(() =>
+        expect(screen.getByRole("status")).not.toBeEmptyDOMElement(),
+      );
+      expect(tryAgain()).toHaveFocus();
+    });
+
+    it("asks again when the same word is searched once more", async () => {
+      renderPage("/?word=brnach");
+      await headword(notFound);
+      stubApi({ brnach: json([apiEntry({ word: "brnach" })]) });
+
+      await userEvent.type(field(), "{Enter}");
+
+      expect(await headword("brnach")).toBeVisible();
+      expect(field()).toHaveFocus();
+    });
+
+    it("does not ask again for a word already on show", async () => {
+      renderPage("/?word=lead");
+      await headword("lead");
+      const requests = fetchStub.mock.calls.length;
+
+      await userEvent.type(field(), "{Enter}");
+
+      expect(fetchStub).toHaveBeenCalledTimes(requests);
+      expect(article().parentElement).toHaveAttribute("aria-busy", "false");
+    });
   });
 });

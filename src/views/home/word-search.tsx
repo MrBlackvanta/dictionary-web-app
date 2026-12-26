@@ -2,10 +2,11 @@
 
 import { useLookup } from "@/hooks/use-lookup";
 import { searchFor, useSearchedWord } from "@/hooks/use-searched-word";
-import type { Entry } from "@/lib/dictionary";
+import type { Entry, LookupResult } from "@/lib/dictionary";
 import { revealEntry } from "@/lib/opening-word";
 import { readSearchedWord } from "@/lib/searched-word";
 import { useLayoutEffect, useRef } from "react";
+import LookupMessage from "./lookup-message";
 import SearchForm from "./search-form";
 import WordEntry from "./word-entry";
 
@@ -13,46 +14,72 @@ type WordSearchProps = {
   firstEntry: Entry;
 };
 
+function announcementOf(word: string, result: LookupResult) {
+  if (result.status === "found") return `Showing ${result.entry.word}`;
+  if (result.status === "not-found") return `No definitions found for ${word}`;
+  return "The dictionary couldn’t be reached";
+}
+
 export default function WordSearch({ firstEntry }: WordSearchProps) {
   const word = useSearchedWord();
-  const { word: answeredWord, result, isOpening } = useLookup(word, firstEntry);
+  const {
+    word: answeredWord,
+    result,
+    isOpening,
+    isPending,
+    retry,
+  } = useLookup(word, firstEntry);
   const heading = useRef<HTMLHeadingElement>(null);
-  const followsSynonym = useRef(false);
+  const movesFocus = useRef(false);
 
   useLayoutEffect(() => {
     if (answeredWord !== readSearchedWord(window.location.search)) return;
 
     revealEntry();
-    if (followsSynonym.current) heading.current?.focus();
-    followsSynonym.current = false;
-  }, [answeredWord]);
+    if (movesFocus.current && document.activeElement === document.body)
+      heading.current?.focus();
+    movesFocus.current = false;
+  }, [answeredWord, result]);
 
   function search(typed: string) {
-    followsSynonym.current = false;
-    searchFor(typed);
+    if (typed === word && result.status !== "found") retry();
+    else searchFor(typed);
   }
 
   function openSynonym(synonym: string) {
-    followsSynonym.current = true;
+    movesFocus.current = true;
     searchFor(synonym);
+  }
+
+  function tryAgain() {
+    movesFocus.current = true;
+    retry();
   }
 
   return (
     <>
       <SearchForm word={word} onSearch={search} />
       <output className="sr-only">
-        {!isOpening &&
-          result.status === "found" &&
-          `Showing ${result.entry.word}`}
+        {!isOpening && !isPending && announcementOf(answeredWord, result)}
       </output>
-      {result.status === "found" && (
-        <WordEntry
-          entry={result.entry}
-          isStale={answeredWord !== word}
-          headingRef={heading}
-          onOpenWord={openSynonym}
-        />
-      )}
+      <div
+        aria-busy={isPending}
+        className="duration-0 in-data-opening:invisible aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-200"
+      >
+        {result.status === "found" ? (
+          <WordEntry
+            entry={result.entry}
+            headingRef={heading}
+            onOpenWord={openSynonym}
+          />
+        ) : (
+          <LookupMessage
+            status={result.status}
+            headingRef={heading}
+            onRetry={tryAgain}
+          />
+        )}
+      </div>
     </>
   );
 }
