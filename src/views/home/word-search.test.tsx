@@ -90,8 +90,10 @@ describe("WordSearch", () => {
 
     expect(field()).toHaveValue("lead");
     expect(document.documentElement.dataset.opening).toBe("lead");
+    expect(screen.getByText("Looking up the word…")).toBeInTheDocument();
 
     await headword("lead");
+    expect(screen.queryByText("Looking up the word…")).not.toBeInTheDocument();
     expect(document.documentElement.dataset.opening).toBeUndefined();
   });
 
@@ -181,6 +183,15 @@ describe("WordSearch", () => {
     );
     for (const link of sources)
       expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("shows a source address it cannot decode as it came", async () => {
+    const broken = "https://en.wiktionary.org/wiki/100%";
+    stubApi({ lead: json([apiEntry({ sourceUrls: [broken] })]) });
+    renderPage("/?word=lead");
+    await headword("lead");
+
+    expect(screen.getByText(broken)).toBeVisible();
   });
 
   it("opens a synonym in place and moves focus to its heading", async () => {

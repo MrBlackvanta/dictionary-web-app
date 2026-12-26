@@ -5,6 +5,14 @@ type SourceListProps = {
   urls: string[];
 };
 
+function readable(url: string) {
+  try {
+    return decodeURI(url);
+  } catch {
+    return url;
+  }
+}
+
 export default function SourceList({ urls }: SourceListProps) {
   const labelId = useId();
 
@@ -22,7 +30,7 @@ export default function SourceList({ urls }: SourceListProps) {
               rel="noopener noreferrer"
               className="flex w-fit items-center gap-2 hover:text-accent"
             >
-              <span className="underline">{decodeURI(url)}</span>
+              <span className="underline">{readable(url)}</span>
               <NewWindowIcon className="shrink-0 text-muted" />
               <span className="sr-only">(opens in a new window)</span>
             </a>

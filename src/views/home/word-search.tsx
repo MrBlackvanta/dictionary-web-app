@@ -6,6 +6,7 @@ import type { Entry, LookupResult } from "@/lib/dictionary";
 import { revealEntry } from "@/lib/opening-word";
 import { readSearchedWord } from "@/lib/searched-word";
 import { useLayoutEffect, useRef } from "react";
+import EntrySkeleton from "./entry-skeleton";
 import LookupMessage from "./lookup-message";
 import SearchForm from "./search-form";
 import WordEntry from "./word-entry";
@@ -62,9 +63,10 @@ export default function WordSearch({ firstEntry }: WordSearchProps) {
       <output className="sr-only">
         {!isOpening && !isPending && announcementOf(answeredWord, result)}
       </output>
+      {isOpening && <EntrySkeleton />}
       <div
         aria-busy={isPending}
-        className="duration-0 in-data-opening:invisible aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-200"
+        className="duration-0 in-data-opening:hidden aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-200"
       >
         {result.status === "found" ? (
           <WordEntry
