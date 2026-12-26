@@ -2,9 +2,11 @@
 
 import { useLookup } from "@/hooks/use-lookup";
 import { searchFor, useSearchedWord } from "@/hooks/use-searched-word";
+import { useShownAnswer } from "@/hooks/use-shown-answer";
 import type { Entry, LookupResult } from "@/lib/dictionary";
 import { revealEntry } from "@/lib/opening-word";
 import { readSearchedWord } from "@/lib/searched-word";
+import { headFor } from "@/lib/view-transition";
 import { useLayoutEffect, useRef } from "react";
 import EntrySkeleton from "./entry-skeleton";
 import LookupMessage from "./lookup-message";
@@ -23,13 +25,10 @@ function announcementOf(word: string, result: LookupResult) {
 
 export default function WordSearch({ firstEntry }: WordSearchProps) {
   const word = useSearchedWord();
-  const {
-    word: answeredWord,
-    result,
-    isOpening,
-    isPending,
-    retry,
-  } = useLookup(word, firstEntry);
+  const { answer, attempt, retry } = useLookup(word, firstEntry);
+  const { answer: shownAnswer, isArriving } = useShownAnswer(answer);
+  const { word: answeredWord, result, isOpening } = shownAnswer;
+  const isPending = answeredWord !== word || shownAnswer.attempt !== attempt;
   const heading = useRef<HTMLHeadingElement>(null);
   const movesFocus = useRef(false);
 
@@ -42,8 +41,13 @@ export default function WordSearch({ firstEntry }: WordSearchProps) {
     movesFocus.current = false;
   }, [answeredWord, result]);
 
+  function askAgain() {
+    headFor("forward");
+    retry();
+  }
+
   function search(typed: string) {
-    if (typed === word && result.status !== "found") retry();
+    if (typed === word && result.status !== "found") askAgain();
     else searchFor(typed);
   }
 
@@ -54,7 +58,7 @@ export default function WordSearch({ firstEntry }: WordSearchProps) {
 
   function tryAgain() {
     movesFocus.current = true;
-    retry();
+    askAgain();
   }
 
   return (
@@ -66,17 +70,22 @@ export default function WordSearch({ firstEntry }: WordSearchProps) {
       {isOpening && <EntrySkeleton />}
       <div
         aria-busy={isPending}
-        className="duration-0 in-data-opening:hidden aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-200"
+        className="duration-0 v-entry in-data-opening:hidden aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-200"
       >
         {result.status === "found" ? (
           <WordEntry
+            key={answeredWord}
             entry={result.entry}
+            isArriving={isArriving}
             headingRef={heading}
             onOpenWord={openSynonym}
           />
         ) : (
           <LookupMessage
+            key={`${result.status} ${answeredWord}`}
             status={result.status}
+            isArriving={isArriving}
+            attempt={shownAnswer.attempt}
             headingRef={heading}
             onRetry={tryAgain}
           />

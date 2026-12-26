@@ -7,7 +7,13 @@ import {
   READING_FONTS,
   type ReadingFont,
 } from "@/lib/reading-font";
-import { useRef, type KeyboardEvent, type ToggleEvent } from "react";
+import { leaveBehind } from "@/lib/view-transition";
+import {
+  useRef,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ToggleEvent,
+} from "react";
 
 const MENU_ID = "font-menu";
 
@@ -40,6 +46,19 @@ export default function FontPicker() {
       ?.focus();
   }
 
+  function chooseFont({ nativeEvent }: ChangeEvent, font: ReadingFont) {
+    const isPointer = nativeEvent instanceof UIEvent && nativeEvent.detail > 0;
+    if (!isPointer) {
+      chooseReadingFont(font);
+      return;
+    }
+
+    leaveBehind("font", () => {
+      menu.current?.hidePopover();
+      chooseReadingFont(font);
+    });
+  }
+
   function closeOnKey(event: KeyboardEvent) {
     const { key } = event;
     if (key !== "Enter" && key !== "Tab") return;
@@ -53,7 +72,7 @@ export default function FontPicker() {
         type="button"
         popoverTarget={MENU_ID}
         aria-label={`Reading font: ${labels[current]}`}
-        className="relative flex items-center gap-4 text-caption/6 font-bold v-font-trigger after:absolute after:-inset-x-3 after:-inset-y-2.5 sm:gap-4.5 sm:text-body"
+        className="relative flex v-font-trigger items-center gap-4 text-caption/6 font-bold after:absolute after:-inset-x-3 after:-inset-y-2.5 sm:gap-4.5 sm:text-body"
       >
         {READING_FONTS.map((font) => (
           <span key={font} className={shownWhenChosen[font]}>
@@ -80,9 +99,10 @@ export default function FontPicker() {
                 type="radio"
                 name="reading-font"
                 checked={font === current}
-                onChange={() => chooseReadingFont(font)}
+                onChange={(event) => chooseFont(event, font)}
                 onClick={({ detail }) => {
-                  if (detail > 0) menu.current?.hidePopover();
+                  if (detail > 0 && font === current)
+                    menu.current?.hidePopover();
                 }}
                 onKeyDown={closeOnKey}
                 className="absolute inset-x-2 inset-y-0 cursor-pointer appearance-none rounded-control -outline-offset-2"

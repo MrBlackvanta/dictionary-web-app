@@ -98,7 +98,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${interBoldItalic.variable} ${interPhonetic.variable} ${lora.variable} ${inconsolata.variable} antialiased`}
     >
-      <body className="relative flex min-h-dvh flex-col">
+      <body className="relative flex min-h-dvh v-page flex-col">
         <script dangerouslySetInnerHTML={{ __html: applyStoredPreferences }} />
         <SiteHeader />
         {children}

@@ -3,6 +3,8 @@ import type { ReactNode, Ref } from "react";
 type MessagePanelProps = {
   title: string;
   description: string;
+  isArriving?: boolean;
+  attempt?: number;
   headingRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
 };
@@ -10,12 +12,22 @@ type MessagePanelProps = {
 export default function MessagePanel({
   title,
   description,
+  isArriving = false,
+  attempt = 0,
   headingRef,
   children,
 }: MessagePanelProps) {
   return (
-    <section className="mt-16 text-center sm:mt-33">
-      <p aria-hidden="true" className="text-headword/none">
+    <section
+      data-arriving={isArriving || undefined}
+      className="mt-16 v-arrival text-center sm:mt-33"
+    >
+      <p
+        key={attempt}
+        aria-hidden="true"
+        data-arriving={isArriving || attempt > 0 || undefined}
+        className="v-accent text-headword/none"
+      >
         😕
       </p>
       <h1

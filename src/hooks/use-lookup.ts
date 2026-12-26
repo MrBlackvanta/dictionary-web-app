@@ -1,7 +1,7 @@
 import { lookUp, type Entry, type LookupResult } from "@/lib/dictionary";
 import { useEffect, useState } from "react";
 
-type Answer = {
+export type Answer = {
   word: string;
   attempt: number;
   result: LookupResult;
@@ -37,9 +37,5 @@ export function useLookup(word: string, firstEntry: Entry) {
     return () => controller.abort();
   }, [word, attempt, firstEntry]);
 
-  return {
-    ...answer,
-    isPending: answer.word !== word || answer.attempt !== attempt,
-    retry: () => setAttempt((last) => last + 1),
-  };
+  return { answer, attempt, retry: () => setAttempt((last) => last + 1) };
 }

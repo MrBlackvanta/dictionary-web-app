@@ -46,6 +46,16 @@ describe("ThemeSwitch", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
   });
 
+  it("fades the colours for a choice, but not for the theme it starts on", async () => {
+    render(<ThemeSwitch />);
+    const { dataset } = document.documentElement;
+    expect(dataset.crossfade).toBeUndefined();
+
+    await userEvent.click(themeSwitch());
+
+    expect(dataset.crossfade).toBe("");
+  });
+
   it("keeps one chosen browser colour, ahead of the system one", async () => {
     document.head.insertAdjacentHTML(
       "beforeend",

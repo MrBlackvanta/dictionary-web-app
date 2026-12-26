@@ -3,12 +3,14 @@
 import { PlayIcon } from "@/components/icons";
 import type { Recording } from "@/lib/dictionary";
 import { audioUrlOf } from "@/lib/recordings";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 type PlayButtonProps = {
   recording: Recording;
   describedBy?: string;
 };
+
+const ICON_SIZE = "ml-0.75 size-3.25 sm:ml-1 sm:size-5.25";
 
 const HARMLESS_ERRORS = ["AbortError", "NotAllowedError"];
 
@@ -21,14 +23,15 @@ export default function PlayButton({
   describedBy,
 }: PlayButtonProps) {
   const player = useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [soundLength, setSoundLength] = useState<number>();
+  const isPlaying = soundLength !== undefined;
   const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
     const audio = new Audio();
     audio.preload = "none";
-    audio.addEventListener("playing", () => setIsPlaying(true));
-    audio.addEventListener("pause", () => setIsPlaying(false));
+    audio.addEventListener("playing", () => setSoundLength(audio.duration));
+    audio.addEventListener("pause", () => setSoundLength(undefined));
     player.current = audio;
 
     audioUrlOf(recording).then(
@@ -53,6 +56,7 @@ export default function PlayButton({
       audio.src ||= await audioUrlOf(recording);
       if (player.current !== audio) return;
       if (audio.error) audio.load();
+      audio.pause();
       audio.currentTime = 0;
       await audio.play();
     } catch (error) {
@@ -68,9 +72,17 @@ export default function PlayButton({
         aria-describedby={describedBy}
         data-playing={isPlaying || undefined}
         onClick={play}
-        className="flex size-12 items-center justify-center rounded-full bg-accent/25 text-accent hover:bg-accent hover:text-white data-playing:bg-accent data-playing:text-white sm:size-18.75 forced-colors:border"
+        className="relative flex size-12 items-center justify-center rounded-full bg-accent/25 text-accent not-data-playing:hover:bg-accent not-data-playing:hover:text-white sm:size-18.75 forced-colors:border"
       >
-        <PlayIcon className="ml-0.75 size-3.25 sm:ml-1 sm:size-5.25" />
+        <PlayIcon className={ICON_SIZE} />
+        {isPlaying && (
+          <span
+            style={{ "--sound-length": `${soundLength}s` } as CSSProperties}
+            className="absolute inset-0 flex v-sound items-center justify-center rounded-full bg-accent text-white"
+          >
+            <PlayIcon className={ICON_SIZE} />
+          </span>
+        )}
       </button>
       {hasFailed && (
         <p

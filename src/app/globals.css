@@ -71,6 +71,60 @@
   --shadow-menu: 0 0.3125rem 1.875rem light-dark(rgb(0 0 0 / 0.1), #a445ed);
 }
 
+@property --color-page {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --color-field {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f4f4;
+}
+
+@property --color-menu {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --color-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2d2d2d;
+}
+
+@property --color-muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #757575;
+}
+
+@property --color-placeholder {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6f6f6f;
+}
+
+@property --color-rule {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e9e9e9;
+}
+
+@property --color-toggle {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #757575;
+}
+
+@property --color-danger {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e03138;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;
@@ -93,8 +147,64 @@
   @apply inline-flex h-12 items-center rounded-control bg-accent px-6 text-label-sm font-bold text-white hover:bg-bullet forced-colors:border;
 }
 
+@utility v-page {
+  :root[data-leaving="font"] & {
+    view-transition-name: page;
+  }
+
+  :root[data-replaced="font"]:not([data-leaving]) & {
+    animation: v-appear 200ms var(--ease-out) backwards;
+  }
+}
+
+@utility v-entry {
+  :root[data-leaving="entry"] & {
+    view-transition-name: entry;
+  }
+}
+
+@utility v-arrival {
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-arriving] {
+      animation: v-arrive 300ms var(--ease-out) var(--entrance-delay) backwards;
+    }
+  }
+}
+
+@utility v-accent {
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-arriving] {
+      animation: v-tilt 400ms var(--ease-out) backwards;
+    }
+
+    [data-arriving] > &[data-arriving] {
+      animation-delay: var(--entrance-delay);
+    }
+  }
+}
+
+@utility v-sound {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: v-fill var(--sound-length) linear;
+  }
+}
+
 @utility v-font-trigger {
   anchor-name: --font-trigger;
+
+  &:has(+ :popover-open) svg {
+    rotate: 180deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    svg {
+      transition: rotate 150ms var(--ease-in);
+    }
+
+    &:has(+ :popover-open) svg {
+      transition: rotate 200ms var(--ease-out);
+    }
+  }
 }
 
 @utility v-font-menu {
@@ -104,6 +214,41 @@
   right: anchor(right);
   margin: 0;
   position-anchor: --font-trigger;
+
+  &:not(:popover-open) {
+    pointer-events: none;
+  }
+
+  :root[data-leaving="font"] & {
+    view-transition-name: font-menu;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:not(:popover-open) {
+      translate: 0 -0.5rem;
+      opacity: 0;
+    }
+
+    transition:
+      translate 150ms var(--ease-in),
+      opacity 150ms var(--ease-in),
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete;
+
+    &:popover-open {
+      transition-duration: 200ms;
+      transition-timing-function: var(--ease-out);
+
+      @starting-style {
+        translate: 0 -0.5rem;
+        opacity: 0;
+      }
+    }
+
+    :root:active-view-transition & {
+      transition: none;
+    }
+  }
 
   @supports not (anchor-name: --font-trigger) {
     top: 4.3125rem;
@@ -121,6 +266,26 @@
     @apply overflow-y-scroll;
     color-scheme: light dark;
     font-synthesis: none;
+    view-transition-name: none;
+    --travel: 1.5rem;
+    --entrance-delay: 0ms;
+  }
+
+  html[data-travel="back"] {
+    --travel: -1.5rem;
+  }
+
+  html[data-replaced="entry"] {
+    --entrance-delay: 100ms;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-crossfade] {
+      transition-duration: 200ms;
+      transition-property:
+        --color-page, --color-field, --color-menu, --color-ink, --color-muted,
+        --color-placeholder, --color-rule, --color-toggle, --color-danger;
+    }
   }
 
   html[data-theme="light"] {
@@ -149,5 +314,71 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(entry) {
+  animation: v-leave 150ms var(--ease-in) both;
+}
+
+::view-transition-old(page) {
+  animation: v-fade 200ms var(--ease-in) both;
+}
+
+::view-transition-old(font-menu) {
+  animation: v-lift 150ms var(--ease-in) both;
+}
+
+@keyframes v-leave {
+  to {
+    translate: calc(var(--travel) * -1);
+    opacity: 0;
+  }
+}
+
+@keyframes v-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes v-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes v-lift {
+  to {
+    translate: 0 -0.5rem;
+    opacity: 0;
+  }
+}
+
+@keyframes v-arrive {
+  from {
+    translate: var(--travel);
+    opacity: 0;
+  }
+}
+
+@keyframes v-tilt {
+  from {
+    scale: 0.8;
+    rotate: -8deg;
+  }
+}
+
+@keyframes v-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }

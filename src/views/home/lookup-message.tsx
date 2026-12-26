@@ -4,19 +4,21 @@ import type { Ref } from "react";
 
 type LookupMessageProps = {
   status: Exclude<LookupResult["status"], "found">;
+  isArriving: boolean;
+  attempt: number;
   headingRef: Ref<HTMLHeadingElement>;
   onRetry: () => void;
 };
 
 export default function LookupMessage({
   status,
-  headingRef,
   onRetry,
+  ...panel
 }: LookupMessageProps) {
   if (status === "not-found")
     return (
       <MessagePanel
-        headingRef={headingRef}
+        {...panel}
         title="No Definitions Found"
         description="Sorry pal, we couldn’t find definitions for the word you were looking for. You can try the search again at later time or head to the web instead."
       />
@@ -24,7 +26,7 @@ export default function LookupMessage({
 
   return (
     <MessagePanel
-      headingRef={headingRef}
+      {...panel}
       title="Couldn’t Reach the Dictionary"
       description="Sorry pal, the dictionary isn’t answering. Check your connection or give it a minute, then try again."
     >

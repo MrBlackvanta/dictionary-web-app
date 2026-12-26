@@ -1,5 +1,7 @@
 import { firstEntry } from "@/data";
 import { apiEntry, commonsPage, json, leadEntries, stubApi } from "@/test/api";
+import { setMediaMatch } from "@/test/media";
+import { installViewTransition } from "@/test/view-transition";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -69,7 +71,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete document.documentElement.dataset.opening;
 });
 
 describe("WordSearch", () => {
@@ -435,6 +436,176 @@ describe("WordSearch", () => {
 
       expect(fetchStub).toHaveBeenCalledTimes(requests);
       expect(article().parentElement).toHaveAttribute("aria-busy", "false");
+    });
+  });
+
+  describe("in motion", () => {
+    const unreachable = "Couldn’t Reach the Dictionary";
+    const { dataset } = document.documentElement;
+
+    function face() {
+      return screen.getByText("😕");
+    }
+
+    it("keeps the first word still", async () => {
+      const captures = installViewTransition();
+      renderPage();
+      await headword("keyboard");
+
+      expect(captures).toHaveLength(0);
+      expect(article()).not.toHaveAttribute("data-arriving");
+    });
+
+    it("keeps a word opened from its address still", async () => {
+      const captures = installViewTransition();
+      dataset.opening = "lead";
+      renderPage("/?word=lead");
+      await headword("lead");
+
+      expect(captures).toHaveLength(0);
+      expect(article()).not.toHaveAttribute("data-arriving");
+    });
+
+    it("captures the old word before the next one arrives", async () => {
+      const captures = installViewTransition();
+      renderPage();
+
+      await search("lead");
+      await headword("lead");
+
+      expect(captures.map(({ leaving }) => leaving)).toEqual(["entry"]);
+      expect(dataset.leaving).toBeUndefined();
+      expect(dataset.replaced).toBe("entry");
+      expect(article()).toHaveAttribute("data-arriving");
+    });
+
+    it("travels forward for a search, back for Back, forward for Forward", async () => {
+      renderPage();
+      await search("lead");
+      await headword("lead");
+      expect(dataset.travel).toBe("forward");
+
+      window.history.back();
+      await headword("keyboard");
+      expect(dataset.travel).toBe("back");
+
+      window.history.forward();
+      await headword("lead");
+      expect(dataset.travel).toBe("forward");
+    });
+
+    it("travels forward again when a search follows Back", async () => {
+      renderPage();
+      await search("lead");
+      await headword("lead");
+      window.history.back();
+      await headword("keyboard");
+
+      await search("bank");
+      await headword("bank");
+      expect(dataset.travel).toBe("forward");
+
+      window.history.back();
+      await headword("keyboard");
+      expect(dataset.travel).toBe("back");
+    });
+
+    it("still travels forward for Forward after going Back twice", async () => {
+      renderPage();
+      await search("lead");
+      await headword("lead");
+      await search("bank");
+      await headword("bank");
+      window.history.back();
+      await headword("lead");
+      window.history.back();
+      await headword("keyboard");
+
+      window.history.forward();
+      await headword("lead");
+
+      expect(dataset.travel).toBe("forward");
+    });
+
+    it("swaps without a capture under reduced motion", async () => {
+      const captures = installViewTransition();
+      setMediaMatch("(prefers-reduced-motion: reduce)", true);
+      renderPage();
+
+      await search("lead");
+      await headword("lead");
+
+      expect(captures).toHaveLength(0);
+    });
+
+    it("lets the new word arrive alone when the page jumps to the top", async () => {
+      const captures = installViewTransition();
+      renderPage();
+      await search("lead");
+      await headword("lead");
+      vi.stubGlobal("scrollY", 300);
+
+      await search("bank");
+      await headword("bank");
+
+      expect(captures).toHaveLength(1);
+      expect(dataset.replaced).toBeUndefined();
+      expect(article()).toHaveAttribute("data-arriving");
+    });
+
+    it("never shows a word that was overtaken while the old one was captured", async () => {
+      const captures = installViewTransition({ isHeld: true });
+      renderPage();
+      await search("lead");
+      await waitFor(() => expect(captures).toHaveLength(1));
+      await search("bank");
+      await waitFor(() => expect(captures).toHaveLength(2));
+
+      act(() => captures[0].finish());
+      expect(await headword("keyboard")).toBeVisible();
+
+      act(() => captures[1].finish());
+      expect(await headword("bank")).toBeVisible();
+    });
+
+    it("repeats only the face when Try again fails", async () => {
+      const captures = installViewTransition();
+      stubApi({ lead: json({}, 500) });
+      renderPage();
+      await search("lead");
+      const message = (await headword(unreachable)).closest("section");
+      expect(message).toHaveAttribute("data-arriving");
+      const firstFace = face();
+      expect(firstFace).toHaveAttribute("data-arriving");
+
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(face()).not.toBe(firstFace));
+
+      expect(face()).toHaveAttribute("data-arriving");
+      expect(screen.getByRole("heading").closest("section")).toBe(message);
+      expect(message).not.toHaveAttribute("data-arriving");
+      expect(captures).toHaveLength(1);
+    });
+
+    it("travels forward out of Try again, even after Back", async () => {
+      stubApi({
+        lead: json({}, 500),
+        bank: json([apiEntry({ word: "bank" })]),
+      });
+      renderPage();
+      await search("lead");
+      await headword(unreachable);
+      await search("bank");
+      await headword("bank");
+      window.history.back();
+      await headword(unreachable);
+      expect(dataset.travel).toBe("back");
+
+      stubApi({ lead: json(leadEntries) });
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await headword("lead");
+
+      expect(dataset.travel).toBe("forward");
     });
   });
 });

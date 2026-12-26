@@ -110,6 +110,34 @@ describe("PlayButton", () => {
     expect(button()).not.toHaveAttribute("data-playing");
   });
 
+  it("fills for the length of the sound, and starts over on a replay", async () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause");
+    render(
+      <PlayButton
+        recording={{ pageUrl: commonsPage(29), audioUrl: audioFile(29) }}
+      />,
+    );
+    await userEvent.click(button());
+    const [audio] = played;
+    Object.defineProperty(audio, "duration", { value: 1.2 });
+    const fill = () =>
+      button().querySelector<HTMLElement>("[style*='--sound-length']");
+    expect(fill()).toBeNull();
+
+    act(() => void audio.dispatchEvent(new Event("playing")));
+    const firstFill = fill();
+    expect(firstFill?.style.getPropertyValue("--sound-length")).toBe("1.2s");
+
+    pause.mockImplementation(function (this: HTMLAudioElement) {
+      this.dispatchEvent(new Event("pause"));
+    });
+    await userEvent.click(button());
+    expect(fill()).toBeNull();
+
+    act(() => void audio.dispatchEvent(new Event("playing")));
+    expect(fill()).not.toBe(firstFill);
+  });
+
   it("says so when Commons has no file, but only once it is asked for", async () => {
     stubApi({}, () => json({ query: { pages: [{}] } }));
     render(<PlayButton recording={{ pageUrl: commonsPage(25) }} />);

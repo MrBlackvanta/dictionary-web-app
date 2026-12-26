@@ -1,6 +1,7 @@
 import { installAudio } from "@/test/audio";
 import { installMatchMedia } from "@/test/media";
 import { installPopover } from "@/test/popover";
+import { removeViewTransition } from "@/test/view-transition";
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach } from "vite-plus/test";
@@ -16,6 +17,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  delete document.documentElement.dataset.theme;
-  delete document.documentElement.dataset.font;
+  removeViewTransition();
+  const { dataset } = document.documentElement;
+  for (const name of Object.keys(dataset)) delete dataset[name];
 });

@@ -25,7 +25,9 @@ function chosenThemeColor() {
 }
 
 export function chooseTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
+  const { dataset } = document.documentElement;
+  dataset.crossfade = "";
+  dataset.theme = theme;
   chosenThemeColor().content = THEME_COLORS[theme];
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);

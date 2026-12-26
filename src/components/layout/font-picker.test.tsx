@@ -1,5 +1,6 @@
 import { FONT_STORAGE_KEY } from "@/lib/reading-font";
-import { render, screen } from "@testing-library/react";
+import { installViewTransition } from "@/test/view-transition";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 import FontPicker from "./font-picker";
@@ -67,6 +68,35 @@ describe("FontPicker", () => {
 
     expect(menu()).not.toBeInTheDocument();
     expect(trigger()).toHaveFocus();
+  });
+
+  it("captures the old font with the menu still open, then swaps both", async () => {
+    const captures = installViewTransition({ isHeld: true });
+    render(<FontPicker />);
+    await userEvent.click(trigger());
+
+    await userEvent.click(screen.getByRole("radio", { name: "Serif" }));
+
+    expect(captures.map(({ leaving }) => leaving)).toEqual(["font"]);
+    expect(menu()).toBeVisible();
+    expect(document.documentElement.dataset.font).toBeUndefined();
+
+    act(() => captures[0].finish());
+
+    expect(menu()).not.toBeInTheDocument();
+    expect(document.documentElement.dataset.font).toBe("serif");
+    expect(document.documentElement.dataset.replaced).toBe("font");
+  });
+
+  it("changes the font at once for the arrow keys", async () => {
+    const captures = installViewTransition();
+    render(<FontPicker />);
+    await userEvent.click(trigger());
+
+    await userEvent.keyboard("{ArrowDown}");
+
+    expect(captures).toHaveLength(0);
+    expect(document.documentElement.dataset.font).toBe("serif");
   });
 
   it("closes instead of covering the page when focus tabs out", async () => {

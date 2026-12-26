@@ -6,17 +6,22 @@ import SourceList from "./source-list";
 
 type WordEntryProps = {
   entry: Entry;
+  isArriving: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   onOpenWord: (word: string) => void;
 };
 
 export default function WordEntry({
   entry,
+  isArriving,
   headingRef,
   onOpenWord,
 }: WordEntryProps) {
   return (
-    <article className="mt-6 wrap-anywhere sm:mt-11.25">
+    <article
+      data-arriving={isArriving || undefined}
+      className="mt-6 v-arrival wrap-anywhere sm:mt-11.25"
+    >
       {entry.pronunciations.map((pronunciation, index) => {
         const isFirst = index === 0;
 

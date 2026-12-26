@@ -4,6 +4,10 @@ export const holdFirstEntry = `{const w=new URLSearchParams(location.search).get
 
 export const fillInOpeningWord = `{const w=document.documentElement.dataset.opening;if(w)document.querySelector('input[name="${WORD_PARAM}"]').value=w}`;
 
+export function isOpeningOnWord() {
+  return "opening" in document.documentElement.dataset;
+}
+
 export function revealEntry() {
   delete document.documentElement.dataset.opening;
 }
